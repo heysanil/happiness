@@ -103,6 +103,9 @@ export const DonationsColumns = {
         length: 255,
     }).unique(),
     refunded: boolean('refunded').notNull().default(false),
+    source: mysqlEnum('source', ['stripe', 'external'])
+        .notNull()
+        .default('stripe'),
 } as const;
 
 export const donations = mysqlTable('donations', DonationsColumns, (table) => ({
@@ -177,6 +180,33 @@ export const insertDonationSchema = createInsertSchema(donations)
         // id: true,
         createdAt: true,
         updatedAt: true,
+    });
+const EXTERNAL_CREATED_AT_SKEW_MS = 60_000;
+
+export const insertExternalDonationSchema = insertDonationSchema
+    .omit({ donorID: true })
+    .extend({
+        id: z
+            .string()
+            .regex(new RegExp(`^${Prefixes.Donation}_[A-Za-z0-9]{1,17}$`)),
+        source: z.literal('external'),
+        amount: z.number().int().positive(),
+        createdAt: z
+            .string()
+            .datetime({ offset: true })
+            .transform((value) => new Date(value))
+            .refine(
+                (date) =>
+                    date.getTime() <= Date.now() + EXTERNAL_CREATED_AT_SKEW_MS,
+                {
+                    message: 'must not be in the future',
+                },
+            ),
+        fee: z.literal(0).default(0),
+        tipAmount: z.literal(0).default(0),
+        feeCovered: z.literal(false).default(false),
+        externalTransactionProvider: z.null().default(null),
+        externalTransactionID: z.null().default(null),
     });
 export const updateDonationSchema = insertDonationSchema.deepPartial();
 export const selectDonationSchema = createSelectSchema(donations);

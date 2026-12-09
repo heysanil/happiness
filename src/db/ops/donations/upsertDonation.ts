@@ -5,6 +5,7 @@ import {
     donors,
     insertDonationSchema,
     insertDonorSchema,
+    insertExternalDonationSchema,
     pages,
     selectDonationSchema,
 } from '@db/schema';
@@ -16,7 +17,7 @@ import type { z } from 'zod';
 /**
  * Creates a new donation, upserting the donor data.
  *
- * In general, this should be triggered in response to a webhook from a payment processor, but can be used directly to record donations manually (e.g. for cash or check donations).
+ * Stripe donations (`source` omitted or `'stripe'`) come from the payment webhook or the root-only POST route. An `external` donation is a gift paid outside Stripe: it must satisfy `insertExternalDonationSchema`, is keyed by the caller's `id`, and takes `createdAt` as the date received. A donation's `source` cannot change after creation.
  *
  * @param body - The initial values for the donation.
  * @param donor - The initial values for the donor. Requires first name, last name, and email. If the donor's email already exists, it will be updated.
@@ -25,11 +26,21 @@ export const upsertDonation = async (
     body: z.infer<typeof insertDonationSchema> | unknown,
     donor: z.infer<typeof insertDonorSchema> | unknown,
 ) => {
-    const createdAt = new Date();
+    const now = new Date();
 
-    const validated = await insertDonationSchema
+    const base = await insertDonationSchema
         .omit({ donorID: true })
         .parseAsync(body);
+    let validated = base;
+    let receivedAt: Date | undefined;
+    if (base.source === 'external') {
+        const { createdAt, ...external } =
+            await insertExternalDonationSchema.parseAsync(body);
+        validated = external;
+        receivedAt = createdAt;
+    }
+    const { source: requestedSource, ...updatableFields } = validated;
+    const source = requestedSource ?? 'stripe';
     const validatedDonor = await insertDonorSchema.parseAsync(donor);
 
     const id = validated.id || generateID(Prefixes.Donation);
@@ -59,8 +70,8 @@ export const upsertDonation = async (
             .insert(donors)
             .values({
                 ...validatedDonor,
-                createdAt,
-                updatedAt: createdAt,
+                createdAt: now,
+                updatedAt: now,
             })
             .onDuplicateKeyUpdate({
                 set: {
@@ -91,7 +102,7 @@ export const upsertDonation = async (
         if (validated.id) {
             const existing = await tx.query.donations.findFirst({
                 where: eq(donations.id, validated.id),
-                columns: { refunded: true },
+                columns: { refunded: true, source: true },
             });
             if (existing?.refunded) {
                 try {
@@ -105,6 +116,18 @@ export const upsertDonation = async (
                     { id: validated.id },
                 );
             }
+            if (existing && existing.source !== source) {
+                try {
+                    tx.rollback();
+                } catch (_e) {
+                    // Graceful catch so we can throw a more helpful error
+                }
+                throw new HappinessError(
+                    'Donation source cannot be changed',
+                    409,
+                    { id: validated.id },
+                );
+            }
         }
 
         const donationData = {
@@ -113,10 +136,12 @@ export const upsertDonation = async (
             externalTransactionProvider: null,
             externalTransactionID: null,
             ...validated,
+            source,
             donorID: donorData.id,
             id,
-            createdAt,
-            updatedAt: createdAt,
+            createdAt: receivedAt ?? now,
+            // Write time even when createdAt is a past received date, so updated_at cursors see the row.
+            updatedAt: now,
         };
 
         // Insert donation
@@ -125,8 +150,9 @@ export const upsertDonation = async (
             .values(donationData)
             .onDuplicateKeyUpdate({
                 set: {
-                    ...validated,
+                    ...updatableFields,
                     donorID: donorData.id,
+                    ...(receivedAt && { createdAt: receivedAt }),
                 },
             });
 
