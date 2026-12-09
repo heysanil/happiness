@@ -69,7 +69,9 @@ Any number of `Pages` can be set up, which are either a simple donation page or 
 
 Every `Donation` is linked to both a `Page` and a `Donor`.
 
-Donors begin their donation on the page. Upon selecting their amount and preferences, they are redirected to a Stripe Checkout page to complete their donation. Once the donation is complete, they are redirected back to the page. Donations are only recorded to the database after payments are successfully processed and the donor is redirected back to the page.
+Donors begin their donation on the page. Upon selecting their amount and preferences, they are redirected to a Stripe Checkout page to complete their donation. Once the donation is complete, they are redirected back to the page. Donations made on a page are only recorded to the database after payments are successfully processed and the donor is redirected back to the page.
+
+Every `Donation` has a `source`: donations made on a page are `stripe`. A gift paid outside Stripe (a check, say) is recorded as `external` through the root-only `POST /v1/donations`. An external donation counts toward the page's raised total, carries no fee or tip, and has no receipt.
 
 Recurring donations are handled fully through Stripe; incoming donation webhooks are used to update the database.
 
