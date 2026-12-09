@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expect, test } from '@playwright/test';
+import { api } from '../helpers/api-client';
 import { loginAsDonor } from '../helpers/auth';
 import { TEST_DONOR_EMAIL, TEST_DONOR_FIRST } from '../helpers/fixtures';
 
@@ -79,6 +80,76 @@ test.describe('Portal dashboard', () => {
             await page.waitForURL('**/portal', { timeout: 15_000 });
             // Ensure we are on /portal and NOT /portal/dashboard
             expect(page.url()).toMatch(/\/portal\/?$/);
+        });
+    });
+
+    test.describe('receipt button by donation source', () => {
+        test.setTimeout(120_000);
+
+        test('external donation row has no receipt button', async ({
+            page,
+        }) => {
+            const stamp = Date.now();
+            const email = `e2e-ext-${stamp}@test.local`;
+            const donor = {
+                firstName: 'Receipt',
+                lastName: 'Source',
+                email,
+            };
+
+            const { status: pageStatus, data: pageData } = await api.createPage(
+                {
+                    slug: `e2e-dashboard-source-${stamp}`,
+                    kind: 'simple',
+                    name: 'E2E Dashboard Source Page',
+                    title: 'E2E Dashboard Source',
+                    status: 'published',
+                },
+            );
+            expect(pageStatus).toBe(201);
+            const pageID = (pageData as { id: string }).id;
+
+            const external = await api.createDonation({
+                donation: {
+                    id: `dn_e2edx${stamp.toString(36)}`,
+                    pageID,
+                    source: 'external',
+                    amount: 30000,
+                    createdAt: new Date(
+                        stamp - 24 * 60 * 60 * 1000,
+                    ).toISOString(),
+                    visible: true,
+                },
+                donor,
+            });
+            expect(external.status).toBe(201);
+
+            const stripeShaped = await api.createDonation({
+                donation: {
+                    pageID,
+                    amount: 12500,
+                    visible: true,
+                    externalTransactionProvider: 'stripe',
+                    externalTransactionID: `pi_e2e${stamp}`,
+                },
+                donor,
+            });
+            expect(stripeShaped.status).toBe(201);
+
+            await loginAsDonor(page, email);
+
+            const rows = page.locator('table tbody tr');
+            const externalRow = rows.filter({ hasText: '$300.00' });
+            const stripeRow = rows.filter({ hasText: '$125.00' });
+
+            await expect(externalRow).toHaveCount(1);
+            await expect(stripeRow).toHaveCount(1);
+            await expect(externalRow.getByText('Download receipt')).toHaveCount(
+                0,
+            );
+            await expect(stripeRow.getByText('Download receipt')).toHaveCount(
+                1,
+            );
         });
     });
 

@@ -113,6 +113,7 @@ test.describe('Recurring Donation Flow', () => {
         // For a subscription with 1000 donation + 100 tip, PI amount_received = 1100
         // So donation amount = 1100 - 100 = 1000
         expect(donation.amount).toBe(1000);
+        expect(donation.source).toBe('stripe');
         expect(donation.visible).toBe(true);
         expect(donation.externalTransactionProvider).toBe('stripe');
         expect(donation.externalTransactionID).toBe(piId);

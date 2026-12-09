@@ -92,6 +92,7 @@ test.describe('One-Time Donation Flow', () => {
 
         const donation = donationData as Record<string, unknown>;
         expect(donation.amount).toBe(2500);
+        expect(donation.source).toBe('stripe');
         expect(donation.visible).toBe(true);
         expect(donation.externalTransactionProvider).toBe('stripe');
         expect(donation.externalTransactionID).toBe(piId);
