@@ -144,12 +144,9 @@ test.describe('Portal dashboard', () => {
 
             await expect(externalRow).toHaveCount(1);
             await expect(stripeRow).toHaveCount(1);
-            await expect(externalRow.getByText('Download receipt')).toHaveCount(
-                0,
-            );
-            await expect(stripeRow.getByText('Download receipt')).toHaveCount(
-                1,
-            );
+            const receiptLink = 'a[href^="/receipts/"]';
+            await expect(externalRow.locator(receiptLink)).toHaveCount(0);
+            await expect(stripeRow.locator(receiptLink)).toHaveCount(1);
         });
     });
 
