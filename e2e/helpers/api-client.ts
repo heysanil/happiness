@@ -66,6 +66,11 @@ export class TestAPIClient {
         return this.request('DELETE', `/v1/pages/${id}`);
     }
 
+    /** Refunds the page's Stripe donations and sets the page inactive. */
+    refundPage(id: string) {
+        return this.request('POST', `/v1/pages/${id}/refund`);
+    }
+
     // -- Donations ------------------------------------------------------------
 
     /**

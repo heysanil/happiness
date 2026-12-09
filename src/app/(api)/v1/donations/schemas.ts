@@ -73,7 +73,7 @@ export const DONATIONS_POST_SCHEMA: OperationObject = {
     operationId: 'createDonation',
     summary: 'Create a donation',
     description:
-        'Creates a donation with the supplied donation and donor data. If the provided email is already associated with a donation, the existing donation will be updated and returned.',
+        'Creates a donation with the supplied donation and donor data. The donation is upserted by `id` and the donor by email. To record a gift paid outside Stripe, set `source` to `external` and supply `id` and `createdAt`.',
     tags: ['Donations'],
     requestBody: {
         description:
@@ -106,6 +106,17 @@ export const DONATIONS_POST_SCHEMA: OperationObject = {
                 'application/json': {
                     schema: {
                         $ref: '#/components/schemas/Donation',
+                    },
+                },
+            },
+        },
+        409: {
+            description:
+                'Returned when the donation has been refunded or the request would change its `source`.',
+            content: {
+                'application/json': {
+                    schema: {
+                        $ref: '#/components/schemas/Error',
                     },
                 },
             },

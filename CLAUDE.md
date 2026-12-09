@@ -37,7 +37,7 @@ The app uses two route groups under `src/app/`:
 
 ### Database Layer
 
-- **Schema**: `src/db/schema.ts` — Three entities: `pages`, `donations`, `donors`. Each has a corresponding `*_deleted` soft-delete table. All tables are prefixed with the configurable `databaseTablePrefix` (`DATABASE_TABLE_PREFIX` env var, default `happiness`), joined to the table name with an underscore — e.g. `happiness_pages`.
+- **Schema**: `src/db/schema.ts` — Three entities: `pages`, `donations`, `donors`. Each has a corresponding `*_deleted` soft-delete table. All tables are prefixed with the configurable `databaseTablePrefix` (`DATABASE_TABLE_PREFIX` env var, default `happiness`), joined to the table name with an underscore — e.g. `happiness_pages`. `donations.source` is `stripe` (default) or `external`, a gift paid outside Stripe; it is set at creation and cannot change.
 - **Init**: `src/db/init.ts` — PlanetScale serverless driver with Drizzle ORM (default). Supports `DATABASE_DRIVER=mysql2` env var to switch to standard MySQL for local/test environments.
 - **Operations**: `src/db/ops/` — Grouped into per-entity directories (`pages/`, `donations/`, `donors/`), one file per operation (e.g., `pages/getPage.ts`, `donations/listDonations.ts`, `donors/upsertDonor.ts`). Shared validation helpers in `ops/shared.ts`.
 - **Zod schemas** are generated from Drizzle schemas via `drizzle-zod` and exported from `schema.ts` (e.g., `insertPageSchema`, `selectPageSchema`).
@@ -96,10 +96,10 @@ Uses Changesets for versioning. Conventional commits enforced via commitlint + L
 
 ### E2E Testing
 
-103 Playwright tests across 18 spec files, organized into three tiers:
+111 Playwright tests across 18 spec files, organized into three tiers:
 
-- **API tests** (`e2e/api/`) — 56 tests across 7 spec files covering Pages, Donations, Donors CRUD, request idempotency, donation presets, donation stats, and Stripe webhook handling. Use Playwright's `request` context (no browser).
-- **Frontend tests** (`e2e/frontend/`) — 44 tests across 8 spec files for the home page, simple and story donation pages, embed, presets, portal OTP login, donor dashboard, and receipt PDFs.
+- **API tests** (`e2e/api/`) — 62 tests across 7 spec files covering Pages, Donations, Donors CRUD, request idempotency, donation presets, donation stats, and Stripe webhook handling. Use Playwright's `request` context (no browser).
+- **Frontend tests** (`e2e/frontend/`) — 46 tests across 8 spec files for the home page, simple and story donation pages, embed, presets, portal OTP login, donor dashboard, and receipt PDFs.
 - **Flow tests** (`e2e/flows/`) — 3 end-to-end journeys across 3 spec files combining API + browser: one-time donation, recurring donation, and full donor portal flow.
 
 **Infrastructure** (`docker-compose.test.yml`):
