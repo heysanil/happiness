@@ -13,6 +13,11 @@ import { NextResponse } from 'next/server';
 
 const STRIPE_REFUND_WINDOW_DAYS = 180;
 
+const hasStripeCharge = (d: Donation) =>
+    d.source === 'stripe' &&
+    !!d.externalTransactionID &&
+    d.externalTransactionProvider === 'stripe';
+
 export const POST = async (
     request: Request,
     props: { params: Promise<{ id: string }> },
@@ -43,20 +48,14 @@ export const POST = async (
             .map((d) => d.id);
 
         const skippedNoTransaction = allDonations
-            .filter(
-                (d) =>
-                    !d.refunded &&
-                    (!d.externalTransactionID ||
-                        d.externalTransactionProvider !== 'stripe'),
-            )
+            .filter((d) => !d.refunded && !hasStripeCharge(d))
             .map((d) => d.id);
 
         const skippedTooOld = allDonations
             .filter(
                 (d) =>
                     !d.refunded &&
-                    d.externalTransactionID &&
-                    d.externalTransactionProvider === 'stripe' &&
+                    hasStripeCharge(d) &&
                     d.createdAt < refundCutoff,
             )
             .map((d) => d.id);
@@ -64,8 +63,7 @@ export const POST = async (
         const refundable = allDonations.filter(
             (d) =>
                 !d.refunded &&
-                d.externalTransactionID &&
-                d.externalTransactionProvider === 'stripe' &&
+                hasStripeCharge(d) &&
                 d.createdAt >= refundCutoff,
         );
 

@@ -410,13 +410,7 @@ export default async function DashboardPage() {
                                                         </Text>
                                                     </td>
                                                     <td className="px-4 py-3">
-                                                        {!donation.refunded ? (
-                                                            <ReceiptButton
-                                                                donationId={
-                                                                    donation.id
-                                                                }
-                                                            />
-                                                        ) : (
+                                                        {donation.refunded ? (
                                                             <Text
                                                                 kind="paragraphXSmall"
                                                                 as="span"
@@ -426,7 +420,14 @@ export default async function DashboardPage() {
                                                             >
                                                                 Refunded
                                                             </Text>
-                                                        )}
+                                                        ) : donation.source !==
+                                                          'external' ? (
+                                                            <ReceiptButton
+                                                                donationId={
+                                                                    donation.id
+                                                                }
+                                                            />
+                                                        ) : null}
                                                     </td>
                                                 </tr>
                                             );

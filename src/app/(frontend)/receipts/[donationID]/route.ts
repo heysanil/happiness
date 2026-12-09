@@ -3,6 +3,7 @@ import type { Donor, Page } from '@db/schema';
 import { generateReceipt } from '@lib/receipt/DonationReceipt';
 import { handleErrors } from '@v1/responses/handleErrors';
 import { HappinessConfig } from 'happiness.config';
+import { HappinessError } from 'src/util/HappinessError';
 
 export const GET = async (
     _req: Request,
@@ -13,6 +14,14 @@ export const GET = async (
         const donation = await getDonation(params.donationID, {
             include: { page: true, donor: true },
         });
+
+        if (donation.source === 'external') {
+            throw new HappinessError(
+                'No receipt is available for this donation',
+                404,
+                { id: donation.id },
+            );
+        }
 
         const donationWithRels = donation as typeof donation & {
             page: Page;

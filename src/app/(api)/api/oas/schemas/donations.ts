@@ -8,7 +8,17 @@ export const DonationProperties = (
     /** Set `false` for creates or updates, to exclude fields like `id` and timestamps. */
     readOnly = false,
 ): SchemaObject['properties'] => ({
-    ...(readOnly ? id(Prefixes.Donation) : {}),
+    ...(readOnly
+        ? id(Prefixes.Donation)
+        : {
+              id: {
+                  type: 'string',
+                  description:
+                      'Optional `dn_` followed by 1-17 letters or digits. Required when `source` is `external`. Posting the same `id` again updates that donation.',
+                  pattern: `^${Prefixes.Donation}_[A-Za-z0-9]{1,17}$`,
+                  example: 'dn_grant2026a',
+              },
+          }),
     pageID: {
         type: 'string',
         description: 'The ID of the page to which the donation was made.',
@@ -89,7 +99,24 @@ export const DonationProperties = (
         description: 'Whether the donation has been refunded.',
         default: false,
     },
-    ...(readOnly ? timestamps : {}),
+    source: {
+        type: 'string',
+        description:
+            "Where the donation was paid. `stripe` donations are paid through Stripe. `external` donations are paid outside Stripe (for example, a foundation grant) and recorded by an operator: they count toward the page's `raised` total, require `id` and `createdAt`, must have `fee` and `tipAmount` of 0 and `feeCovered` false, must not set `externalTransactionProvider` or `externalTransactionID`, and have no receipt. The source cannot be changed after creation.",
+        enum: ['stripe', 'external'],
+        default: 'stripe',
+    },
+    ...(readOnly
+        ? timestamps
+        : {
+              createdAt: {
+                  type: 'string',
+                  format: 'date-time',
+                  description:
+                      'When the gift was received, as ISO 8601 with a UTC offset, not in the future. Required when `source` is `external`; ignored otherwise.',
+                  example: '2026-11-30T17:00:00Z',
+              },
+          }),
 });
 
 export const DonationRequired = [
@@ -98,6 +125,7 @@ export const DonationRequired = [
     'donorID',
     'amount',
     'amountCurrency',
+    'source',
 ];
 
 export const DonationCreateRequired = ['pageID', 'amount', 'amountCurrency'];
