@@ -85,7 +85,7 @@ Each route is defined in a directory's `route.ts` file. Every `route.ts` should 
 
 The OpenAPI spec is generated in [`src/app/(api)/api/oas/index.ts`](./src/app/(api)/api/oas/index.ts). Components can be defined there, and then shared across paths via `$ref`.
 
-The API docs are generated using Stoplight Elements, and live in [src/app/(api)/api](./src/app/(api)/api).
+The API docs are generated using Scalar, and live in [src/app/(api)/api](./src/app/(api)/api).
 
 ## Coming soon
 
