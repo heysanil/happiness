@@ -32,7 +32,7 @@ bun test:e2e:docker:down # Stop and remove test Docker services
 
 The app uses two route groups under `src/app/`:
 
-- **`(api)/`** — REST API and docs. All API routes live under `(api)/v1/` (pages, donations, donors, portal, external webhooks). OpenAPI spec is generated in `(api)/api/oas/index.ts` and served at `/api/openapi.json`. API docs use Stoplight Elements at `/api`.
+- **`(api)/`** — REST API and docs. All API routes live under `(api)/v1/` (pages, donations, donors, portal, external webhooks). OpenAPI spec is generated in `(api)/api/oas/index.ts` and served at `/api/openapi.json`. API docs use Scalar at `/api`.
 - **`(frontend)/`** — Donation pages rendered server-side. Dynamic route `[pageID]/` resolves pages by slug via `getPage()` and renders either `SimplePage` or `StoryPage` based on `page.kind`.
 
 ### Database Layer

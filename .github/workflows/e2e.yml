@@ -63,13 +63,13 @@ jobs:
         run: bunx playwright install --with-deps chromium
 
       - name: Push Drizzle schema
-        run: DATABASE_URL=mysql://root:testpass@127.0.0.1:3307/happiness_test bunx drizzle-kit push:mysql --config ./drizzle.config.ts
+        run: DATABASE_URL=mysql://root:testpass@127.0.0.1:3307/happiness_test?allowPublicKeyRetrieval=true bunx drizzle-kit push:mysql --config ./drizzle.config.ts
 
       - name: Run E2E tests
         id: test
         env:
           DATABASE_DRIVER: mysql2
-          DATABASE_URL: mysql://root:testpass@localhost:3307/happiness_test
+          DATABASE_URL: mysql://root:testpass@localhost:3307/happiness_test?allowPublicKeyRetrieval=true
           DATABASE_TABLE_PREFIX: happiness
           HAPPINESS_ROOT_API_KEY: test-root-api-key-e2e
           NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_TEST_PUBLISHABLE_KEY }}
